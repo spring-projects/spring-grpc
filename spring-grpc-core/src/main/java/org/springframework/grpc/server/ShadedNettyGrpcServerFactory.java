@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.grpc.internal.GrpcUtils;
 
+import io.grpc.ServerCredentials;
 import io.grpc.TlsServerCredentials.ClientAuth;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.netty.shaded.io.netty.channel.epoll.EpollEventLoopGroup;
@@ -39,7 +40,7 @@ public class ShadedNettyGrpcServerFactory extends DefaultGrpcServerFactory<Netty
 	}
 
 	@Override
-	protected NettyServerBuilder newServerBuilder() {
+	protected NettyServerBuilder newServerBuilder(ServerCredentials credentials) {
 		String address = address();
 		if (address.startsWith("unix:")) {
 			String path = address.substring(5);
@@ -52,11 +53,11 @@ public class ShadedNettyGrpcServerFactory extends DefaultGrpcServerFactory<Netty
 		int port = super.port();
 		if (host == null || host.equals(GrpcUtils.ANY_IP_ADDRESS)) {
 			logger.debug("Host for address %s is %s - creating builder w/ port %d only".formatted(address, host, port));
-			return NettyServerBuilder.forPort(port, credentials());
+			return NettyServerBuilder.forPort(port, credentials);
 		}
 		logger.debug("Creating builder for address %s w/ host %s and port %d".formatted(address, host, port));
 		SocketAddress socketAddress = new InetSocketAddress(host, port);
-		return NettyServerBuilder.forAddress(socketAddress, credentials());
+		return NettyServerBuilder.forAddress(socketAddress, credentials);
 	}
 
 }
