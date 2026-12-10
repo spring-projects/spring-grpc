@@ -18,6 +18,7 @@ import org.junit.jupiter.api.condition.OS;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import io.grpc.InsecureServerCredentials;
 import io.grpc.ServerCredentials;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.netty.shaded.io.netty.channel.unix.DomainSocketAddress;
@@ -34,10 +35,11 @@ class ShadedNettyGrpcServerFactoryTests {
 	void newServerBuilderUsesDomainSocketAddress() {
 		var serverFactory = new ShadedNettyGrpcServerFactory("unix:/some/file/somewhere", Collections.emptyList(), null,
 				null, null);
+		var credentials = InsecureServerCredentials.create();
 		try (MockedStatic<NettyServerBuilder> mockStaticServerBuilder = Mockito.mockStatic(NettyServerBuilder.class)) {
 			mockStaticServerBuilder.when(() -> NettyServerBuilder.forAddress(any(SocketAddress.class)))
 				.thenCallRealMethod();
-			serverFactory.newServerBuilder();
+			serverFactory.newServerBuilder(credentials);
 			mockStaticServerBuilder
 				.verify(() -> NettyServerBuilder.forAddress(eq(new DomainSocketAddress("/some/file/somewhere"))));
 		}
@@ -47,8 +49,9 @@ class ShadedNettyGrpcServerFactoryTests {
 	void newServerBuilderUsesPortOnlyWhenHostIsNull() {
 		var serverFactory = new ShadedNettyGrpcServerFactory("/path/to/resource", Collections.emptyList(), null, null,
 				null);
+		var credentials = InsecureServerCredentials.create();
 		try (MockedStatic<NettyServerBuilder> serverBuilder = Mockito.mockStatic(NettyServerBuilder.class)) {
-			serverFactory.newServerBuilder();
+			serverFactory.newServerBuilder(credentials);
 			serverBuilder.verify(() -> NettyServerBuilder.forPort(eq(9090), any(ServerCredentials.class)));
 		}
 	}
@@ -56,8 +59,9 @@ class ShadedNettyGrpcServerFactoryTests {
 	@Test
 	void newServerBuilderUsesPortOnlyWhenHostIsWildcard() {
 		var serverFactory = new ShadedNettyGrpcServerFactory("*:9090", Collections.emptyList(), null, null, null);
+		var credentials = InsecureServerCredentials.create();
 		try (MockedStatic<NettyServerBuilder> serverBuilder = Mockito.mockStatic(NettyServerBuilder.class)) {
-			serverFactory.newServerBuilder();
+			serverFactory.newServerBuilder(credentials);
 			serverBuilder.verify(() -> NettyServerBuilder.forPort(eq(9090), any(ServerCredentials.class)));
 		}
 	}
@@ -65,8 +69,9 @@ class ShadedNettyGrpcServerFactoryTests {
 	@Test
 	void newServerBuilderUsesHostAndPortWhenHostSpecified() {
 		var serverFactory = new ShadedNettyGrpcServerFactory("foo:9191", Collections.emptyList(), null, null, null);
+		var credentials = InsecureServerCredentials.create();
 		try (MockedStatic<NettyServerBuilder> serverBuilder = Mockito.mockStatic(NettyServerBuilder.class)) {
-			serverFactory.newServerBuilder();
+			serverFactory.newServerBuilder(credentials);
 			serverBuilder.verify(() -> NettyServerBuilder.forAddress(eq(new InetSocketAddress("foo", 9191)),
 					any(ServerCredentials.class)));
 		}
