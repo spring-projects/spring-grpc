@@ -55,6 +55,8 @@ public class DefaultGrpcServerFactory<T extends ServerBuilder<T>> implements Grp
 
 	private final List<ServerBuilderCustomizer<T>> serverBuilderCustomizers;
 
+	private ServerCredentialsProvider credentials = this::credentials;
+
 	private @Nullable KeyManagerFactory keyManager;
 
 	private @Nullable TrustManagerFactory trustManager;
@@ -88,6 +90,10 @@ public class DefaultGrpcServerFactory<T extends ServerBuilder<T>> implements Grp
 		this.interceptorFilter = interceptorFilter;
 	}
 
+	public void setServerProvider(ServerCredentialsProvider credentials) {
+		this.credentials = credentials;
+	}
+
 	@Override
 	public boolean supports(ServerInterceptor interceptor, ServerServiceDefinition service) {
 		return this.interceptorFilter == null || this.interceptorFilter.filter(interceptor, service);
@@ -99,7 +105,7 @@ public class DefaultGrpcServerFactory<T extends ServerBuilder<T>> implements Grp
 
 	@Override
 	public Server createServer() {
-		T builder = newServerBuilder();
+		T builder = newServerBuilder(this.credentials.getServerCredentials());
 		configure(builder, this.serviceList);
 		return builder.build();
 	}
@@ -114,11 +120,12 @@ public class DefaultGrpcServerFactory<T extends ServerBuilder<T>> implements Grp
 
 	/**
 	 * Creates a new server builder.
+	 * @param credentials the credentials for the server
 	 * @return The newly created server builder.
 	 */
 	@SuppressWarnings("unchecked")
-	protected T newServerBuilder() {
-		return (T) Grpc.newServerBuilderForPort(port(), credentials());
+	protected T newServerBuilder(ServerCredentials credentials) {
+		return (T) Grpc.newServerBuilderForPort(port(), credentials);
 	}
 
 	/**
@@ -145,7 +152,7 @@ public class DefaultGrpcServerFactory<T extends ServerBuilder<T>> implements Grp
 	 * Get server credentials.
 	 * @return some server credentials (default is insecure)
 	 */
-	protected ServerCredentials credentials() {
+	private ServerCredentials credentials() {
 		if (this.keyManager == null || port() == -1) {
 			return InsecureServerCredentials.create();
 		}
