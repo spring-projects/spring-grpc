@@ -12,6 +12,7 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 import org.springframework.grpc.internal.GrpcHeaders;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 
@@ -27,6 +28,7 @@ import io.grpc.MethodDescriptor;
  * start with 'Basic ', this method returns null.
  *
  * @author Dave Syer
+ * @author Andrey Litvitski
  */
 public class HttpBasicAuthenticationExtractor implements GrpcAuthenticationExtractor {
 
@@ -43,12 +45,19 @@ public class HttpBasicAuthenticationExtractor implements GrpcAuthenticationExtra
 		return extract(auth);
 	}
 
-	private @Nullable Authentication extract(String auth) {
-		String[] parts = new String(Base64.getDecoder().decode(auth), StandardCharsets.UTF_8).split(":");
-		if (parts.length != 2) {
-			return null;
+	private Authentication extract(String auth) {
+		String decoded;
+		try {
+			decoded = new String(Base64.getDecoder().decode(auth), StandardCharsets.UTF_8);
 		}
-		return new UsernamePasswordAuthenticationToken(parts[0], parts[1]);
+		catch (IllegalArgumentException ex) {
+			throw new BadCredentialsException("not authenticated");
+		}
+		int colon = decoded.indexOf(':');
+		if (colon == -1) {
+			throw new BadCredentialsException("not authenticated");
+		}
+		return new UsernamePasswordAuthenticationToken(decoded.substring(0, colon), decoded.substring(colon + 1));
 	}
 
 }

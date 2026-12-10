@@ -6,6 +6,7 @@
 package org.springframework.grpc.server.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -13,6 +14,7 @@ import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.grpc.internal.GrpcHeaders;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 
 import com.google.protobuf.Empty;
@@ -70,8 +72,34 @@ class HttpBasicAuthenticationExtractorTests {
 	}
 
 	@Test
-	void returnsNullWhenCredentialsHaveNoSeparator() {
-		assertThat(this.extractor.extract(basicHeaders("nocolon"), Attributes.EMPTY, METHOD)).isNull();
+	void extractsWhenPasswordContainsColon() {
+		Authentication authentication = this.extractor.extract(basicHeaders("user:pa:ss"), Attributes.EMPTY, METHOD);
+
+		assertThat(authentication.getName()).isEqualTo("user");
+		assertThat(authentication.getCredentials()).isEqualTo("pa:ss");
+	}
+
+	@Test
+	void extractsWhenPasswordIsEmpty() {
+		Authentication authentication = this.extractor.extract(basicHeaders("user:"), Attributes.EMPTY, METHOD);
+
+		assertThat(authentication.getName()).isEqualTo("user");
+		assertThat(authentication.getCredentials()).isEqualTo("");
+	}
+
+	@Test
+	void throwsWhenCredentialsHaveNoSeparator() {
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.extractor.extract(basicHeaders("nocolon"), Attributes.EMPTY, METHOD));
+	}
+
+	@Test
+	void throwsWhenCredentialsAreInvalidBase64() {
+		Metadata headers = new Metadata();
+		headers.put(GrpcHeaders.AUTHORIZATION_KEY, "Basic !!!");
+
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.extractor.extract(headers, Attributes.EMPTY, METHOD));
 	}
 
 	private static Metadata basicHeaders(String credentials) {
