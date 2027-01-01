@@ -7,7 +7,6 @@ package org.springframework.grpc.server;
 
 import java.util.List;
 
-import io.grpc.ServerCredentials;
 import io.grpc.inprocess.InProcessServerBuilder;
 
 /**
@@ -24,7 +23,7 @@ public class InProcessGrpcServerFactory extends DefaultGrpcServerFactory<InProce
 	}
 
 	@Override
-	protected InProcessServerBuilder newServerBuilder(ServerCredentials credentials) {
+	protected InProcessServerBuilder newServerBuilder() {
 		return InProcessServerBuilder.forName(address());
 	}
 
